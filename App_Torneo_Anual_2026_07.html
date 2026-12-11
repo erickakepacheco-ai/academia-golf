@@ -1480,7 +1480,16 @@ function buildPublicData(withOyes,message){
     const R=oyesCompute();
     data.oyes=OYES_HOLES.slice().sort((a,b)=>a-b).map(h=>({hole:h,car:h===CAR_HOLE,
       places:Array.from({length:PRIZES},(_,i)=>{const e=R.slots[h][i];if(!e)return null;
-        return{nombre:R.players.get(e.pid).nombre,dist:fmtDist(e.cm),dia:OYES_DAYS[e.day],hora:e.t||''};})}));
+        return{nombre:R.players.get(e.pid).nombre,dist:fmtDist(e.cm),dia:OYES_DAYS[e.day],hora:e.t||''};}),
+      all:R.E.filter(e=>e.hole===h).sort(oyCmp).map(e=>{
+        const nombre=R.players.get(e.pid).nombre,base={nombre,dist:fmtDist(e.cm),dia:OYES_DAYS[e.day],hora:e.t||''};
+        const pi=R.slots[h].indexOf(e);
+        if(pi>=0)return Object.assign(base,{st:'prize',place:pi+1});
+        if(R.best[h].get(e.pid)!==e)return Object.assign(base,{st:'dup'});
+        const a=R.assigned.get(e.pid);
+        if(a&&a.hole!==h)return Object.assign(base,{st:'blocked',hole:a.hole});
+        return Object.assign(base,{st:'out'});
+      })}));
   }
   return data;
 }
