@@ -53,6 +53,7 @@ tr.g1 td{background:#FFFBEA}tr.g2 td{background:#F5F6F8}tr.g3 td{background:#FFF
 .row:last-child{border-bottom:none}
 .row .p{width:28px;font-weight:700}
 .row .nm{flex:1;font-weight:600}
+.row.off{background:#f7f8fa;color:#8a97a5}.row.off .nm{font-weight:500}.row.off .nm small{display:block;font-size:11px;color:#a0792a;font-weight:600;margin-top:1px}.row.off .d{font-weight:600}.row .d .t{display:block}
 .row .d{font-weight:700;white-space:nowrap}
 .row .t{font-size:11px;color:#8a97a5;display:block;text-align:right;font-weight:400}
 .empty{text-align:center;color:#7a8a99;padding:40px 16px;font-size:14px}
@@ -112,11 +113,27 @@ function renderRes(){
     <td>${cell(p.gross)}</td><td class="neto" style="color:${c.color}">${cell(p.neto)}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">Sin resultados</td></tr>'}
   </tbody></table></div></div>`;
 }
+function oyRows(h){
+  const med=i=>i===1?'🥇':i===2?'🥈':i===3?'🥉':i+'°';
+  const t=p=>`<span class="d">${esc(p.dist)}<span class="t">${esc(p.dia)}${p.hora?' · '+esc(p.hora):''}</span></span>`;
+  let out='';
+  if(h.all&&h.all.length){
+    out=h.all.map(p=>{
+      if(p.st==='prize')return `<div class="row"><span class="p">${med(p.place)}</span><span class="nm">${esc(p.nombre)}</span>${t(p)}</div>`;
+      const why=p.st==='blocked'?`🔒 Premio asignado en el Hoyo ${p.hole}`:p.st==='dup'?'↺ Tiro repetido (cuenta su mejor tiro)':'Sin premio';
+      return `<div class="row off"><span class="p">${p.st==='out'?'·':p.st==='dup'?'↺':'🔒'}</span><span class="nm">${esc(p.nombre)}<small>${why}</small></span>${t(p)}</div>`;
+    }).join('');
+    const got=new Set(h.all.filter(p=>p.st==='prize').map(p=>p.place));
+    for(let i=1;i<=5;i++)if(!got.has(i))out+=`<div class="row"><span class="p">${i}°</span><span class="nm dim">—</span></div>`;
+    return out;
+  }
+  return h.places.map((p,i)=>p?`<div class="row"><span class="p">${med(i+1)}</span><span class="nm">${esc(p.nombre)}</span>${t(p)}</div>`:`<div class="row"><span class="p">${i+1}°</span><span class="nm dim">—</span></div>`).join('');
+}
 function renderOy(){
   const el=document.getElementById('oy');
   if(!DATA||!DATA.oyes||!DATA.oyes.length){el.innerHTML='<div class="empty">Los O\'Yeses se publicarán pronto.</div>';return;}
   el.innerHTML='<div class="oy">'+DATA.oyes.map(h=>`<div class="${h.car?'car':''}"><div class="card"><div class="card-h" style="background:${h.car?'#B26A00':'#1B4F8A'}">Hoyo ${h.hole}${h.car?' 🚗':''}<small>${h.car?'O\'Yes Especial · 1er lugar: Automóvil':'O\'Yes'}</small></div>
-    ${h.places.map((p,i)=>p?`<div class="row"><span class="p">${i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'°'}</span><span class="nm">${esc(p.nombre)}</span><span class="d">${esc(p.dist)}<span class="t">${esc(p.dia)}${p.hora?' · '+esc(p.hora):''}</span></span></div>`:`<div class="row"><span class="p">${i+1}°</span><span class="nm dim">—</span></div>`).join('')}
+    ${oyRows(h)}
   </div></div>`).join('')+'</div>';
 }
 function render(){
