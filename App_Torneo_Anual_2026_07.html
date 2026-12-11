@@ -1379,7 +1379,7 @@ function renderOyes(){
   if(!document.getElementById('oy-winners'))return;
   const R=oyesCompute();
   const players=GP().slice().sort(byName);
-  document.getElementById('oy-list').innerHTML=players.map(p=>`<option value="${esc(p.nombre)}">${esc(p.categoria)}${p.socio?' · '+esc(p.socio):''}</option>`).join('');
+  document.getElementById('oy-list').innerHTML=players.map(p=>`<option value="${esc(p.nombre)}" label="${esc(p.nombre)} · ${esc(p.categoria)}${p.socio?' · '+esc(p.socio):''}">${esc(p.nombre)} · ${esc(p.categoria)}${p.socio?' · '+esc(p.socio):''}</option>`).join('');
   const nameOf=pid=>{const p=R.players.get(pid);return p?esc(p.nombre):'—';};
   // premios por hoyo (5 lugares)
   document.getElementById('oy-winners').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px;margin-bottom:12px">`+
