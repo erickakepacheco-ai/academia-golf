@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Torneo Anual 2026 v08 -->
+<!-- Torneo Anual 2026 v07 -->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -205,7 +205,7 @@ input:focus,select:focus{outline:2px solid #2E7DB5;border-color:#2E7DB5;backgrou
       <div><label>Estatus</label>
         <select id="p-estatus">
           <option value="">Normal — puede ganar</option>
-          <option value="nofed">🟡 No federado (sin lugar ni trofeo)</option>
+          <option value="nofed">🟡 No federado (tiene lugar, sin trofeo)</option>
         </select></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -350,7 +350,7 @@ input:focus,select:focus{outline:2px solid #2E7DB5;border-color:#2E7DB5;backgrou
       <div><label>Estatus</label>
         <select id="e-estatus">
           <option value="">Normal — puede ganar</option>
-          <option value="nofed">🟡 No federado (sin lugar ni trofeo)</option>
+          <option value="nofed">🟡 No federado (tiene lugar, sin trofeo)</option>
         </select></div>
     </div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
@@ -692,7 +692,7 @@ function saveEdit(){
 // ── RENDER REGISTRATION ───────────────────────────────────────────────────────
 function estatusBadge(p){
   let h='';
-  if(p.estatus==='nofed')h+='<span class="badge-nofed" title="No federado — sin lugar ni trofeo">🟡 No fed.</span> ';
+  if(p.estatus==='nofed')h+='<span class="badge-nofed" title="No federado — tiene lugar pero no puede ganar trofeo">🟡 No fed.</span> ';
   if(p.hdc80==null)h+='<span class="badge-nohdc" title="Falta HDC de campo — no se calcula NETO">sin HDC</span>';
   return h;
 }
@@ -963,14 +963,18 @@ function rankPlayers(enriched){
   const A=enriched.filter(p=>!p.out&&maxR>0&&p.rounds===maxR&&p.totalnet!=null).sort(cmpPlayers);
   const rest=enriched.filter(p=>!p.out&&!A.includes(p)).sort((a,b)=>b.rounds-a.rounds||byName(a,b));
   const gone=enriched.filter(p=>p.out).sort(byName);
-  let n=0,prev=null;
+  // rank = lugar real entre todos (incluye no federados); pz = lugar para premio (solo federados, el podio se recorre)
+  let n=0,prev=null,m=0,pprev=null;
   A.forEach(p=>{
-    if(p.estatus==='nofed'){p.rank=null;return;}
     n++;
     p.rank=(prev&&cmpPlayers(prev,p)===0)?prev.rank:n;
     prev=p;
+    if(p.estatus==='nofed'){p.pz=null;return;}
+    m++;
+    p.pz=(pprev&&cmpPlayers(pprev,p)===0)?pprev.pz:m;
+    pprev=p;
   });
-  rest.concat(gone).forEach(p=>p.rank=null);
+  rest.concat(gone).forEach(p=>{p.rank=null;p.pz=null;});
   return [...A,...rest,...gone];
 }
 function noGanaClass(p){return p.estatus==='nofed'?'no-gana':'';}
@@ -1049,8 +1053,8 @@ function renderCat(cat){
   document.getElementById(`cw-${cat}`).innerHTML=(players.length&&players.length<MIN_CAT)?`<div class="warn">⚠️ Esta categoría tiene ${players.length} jugadores; el mínimo es ${MIN_CAT}. El Comité puede cancelarla o modificarla.</div>`:'';
   const color=CAT_COLOR[cat];
   tbody.innerHTML=sorted.length?sorted.map((p,i)=>{
-    const rc=mode==='score'?(p.rank===1?'rank-gold':p.rank===2?'rank-silver':p.rank===3?'rank-bronze':''):'';
-    const lug=mode==='score'?(p.rank?(p.rank===1?'🥇':p.rank===2?'🥈':p.rank===3?'🥉':p.rank):'<span style="color:#aaa">—</span>'):`<span style="color:#aaa;font-size:11px">${i+1}</span>`;
+    const rc=mode==='score'?(p.pz===1?'rank-gold':p.pz===2?'rank-silver':p.pz===3?'rank-bronze':''):'';
+    const lug=mode==='score'?(p.rank?(p.pz===1?'🥇':p.pz===2?'🥈':p.pz===3?'🥉':p.rank+'°'):'<span style="color:#aaa">—</span>'):`<span style="color:#aaa;font-size:11px">${i+1}</span>`;
     return `<tr class="${rc} ${noGanaClass(p)}">
       <td class="col-num">${lug}</td>
       <td class="col-nombre" style="font-weight:600" title="${esc(p.nombre)}">${esc(p.nombre)} ${estatusBadge(p)}</td>
@@ -1137,8 +1141,8 @@ function renderGeneral(){
         </tr></thead>
         <tbody>
           ${sorted.map(p=>{
-            const lugar=p.rank?`<strong style="font-size:15px">${p.rank===1?'🥇':p.rank===2?'🥈':p.rank===3?'🥉':p.rank+'°'}</strong>`:'<span style="color:#ccc">—</span>';
-            const rowClass=p.rank===1?'place-1':p.rank===2?'place-2':p.rank===3?'place-3':'';
+            const lugar=p.rank?`<strong style="font-size:15px">${p.pz===1?'🥇':p.pz===2?'🥈':p.pz===3?'🥉':p.rank+'°'}</strong>`:'<span style="color:#ccc">—</span>';
+            const rowClass=p.pz===1?'place-1':p.pz===2?'place-2':p.pz===3?'place-3':'';
             return `<tr class="${rowClass} ${noGanaClass(p)}">
               <td style="text-align:center">${lugar}</td>
               <td style="font-weight:600">${esc(p.nombre)} ${estatusBadge(p)}</td>
@@ -1467,7 +1471,7 @@ function buildPublicData(withOyes,message){
     if(!pl.length)return;
     const sorted=rankPlayers(enrichPlayers(pl));
     cats.push({cat,label:cat.charAt(0)+cat.slice(1).toLowerCase(),color:CAT_COLOR[cat],range:CAT_RANGE[cat],
-      players:sorted.map(p=>({rank:p.rank||null,nombre:p.nombre,subcat:p.subcat||'',nofed:p.estatus==='nofed',hdc80:p.hdc80,
+      players:sorted.map(p=>({rank:p.rank||null,pz:p.pz||null,nombre:p.nombre,subcat:p.subcat||'',nofed:p.estatus==='nofed',hdc80:p.hdc80,
         days:p.days.map(dc=>dc.dq?'DQ':dc.wd?'WD':(dc.tot!=null?dc.tot:null)),
         gross:p.dq?'DQ':p.wd?'WD':p.total,neto:p.dq?'DQ':p.wd?'WD':p.totalnet}))});
   });
@@ -1476,16 +1480,7 @@ function buildPublicData(withOyes,message){
     const R=oyesCompute();
     data.oyes=OYES_HOLES.slice().sort((a,b)=>a-b).map(h=>({hole:h,car:h===CAR_HOLE,
       places:Array.from({length:PRIZES},(_,i)=>{const e=R.slots[h][i];if(!e)return null;
-        return{nombre:R.players.get(e.pid).nombre,dist:fmtDist(e.cm),dia:OYES_DAYS[e.day],hora:e.t||''};}),
-      all:R.E.filter(e=>e.hole===h).sort(oyCmp).map(e=>{
-        const nombre=R.players.get(e.pid).nombre,base={nombre,dist:fmtDist(e.cm),dia:OYES_DAYS[e.day],hora:e.t||''};
-        const pi=R.slots[h].indexOf(e);
-        if(pi>=0)return Object.assign(base,{st:'prize',place:pi+1});
-        if(R.best[h].get(e.pid)!==e)return Object.assign(base,{st:'dup'});
-        const a=R.assigned.get(e.pid);
-        if(a&&a.hole!==h)return Object.assign(base,{st:'blocked',hole:a.hole});
-        return Object.assign(base,{st:'out'});
-      })}));
+        return{nombre:R.players.get(e.pid).nombre,dist:fmtDist(e.cm),dia:OYES_DAYS[e.day],hora:e.t||''};})}));
   }
   return data;
 }
